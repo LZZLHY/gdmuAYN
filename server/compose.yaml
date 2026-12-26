@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: campus
+      POSTGRES_USER: gdmu_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set an independent administrator password}
+      CAMPUS_DB_PASSWORD: ${CAMPUS_DB_PASSWORD:?set the application password}
+    volumes:
+      - campus-data:/var/lib/postgresql/data
+      - ./init-role.sql:/docker-entrypoint-initdb.d/10-role.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gdmu_owner -d campus"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    restart: unless-stopped
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: campus
+      PGDATABASE: campus
+      PGSSLMODE: disable
+      PGPASSWORD: ${CAMPUS_DB_PASSWORD:?set the application password}
+      CAMPUS_ADDR: 0.0.0.0:18781
+    ports:
+      - "127.0.0.1:18781:18781"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+volumes:
+  campus-data: {}

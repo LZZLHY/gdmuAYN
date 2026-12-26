@@ -1,0 +1,9 @@
+* text=auto
+Android/gradlew text eol=lf
+Android/gradlew.bat text eol=crlf
+*.jar binary
+*.png binary
+*.webp binary
+*.mp4 binary
+*.ttf binary
+*.woff2 binary

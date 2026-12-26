@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">有课咩</string>
+    <string name="widget_name">有课咩 · 下一项</string>
+    <string name="widget_description">查看最近的课程、实验或考试安排，轻触打开今日课表。</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F6F8F7</item>
+        <item name="android:colorAccent">#066555</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

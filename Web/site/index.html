@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffefa">
+  <meta name="description" content="有课咩（gdmuAYN）是给广东医科大学同学的 Android 校园助手。小鹭陪你看课表、查成绩、记考试，支持东莞和湛江两个校区。">
+  <meta name="referrer" content="no-referrer">
+  <meta property="og:title" content="有课咩 · gdmuAYN">
+  <meta property="og:description" content="看课表、查成绩、记考试。为广东医科大学同学做的随身校园助手。">
+  <meta property="og:image" content="https://gdmu.naiwa.org.cn/assets/school-run.webp">
+  <meta property="og:url" content="https://gdmu.naiwa.org.cn/">
+  <link rel="canonical" href="https://gdmu.naiwa.org.cn/">
+  <link rel="icon" href="assets/hello.webp" type="image/webp">
+  <link rel="preload" href="assets/kuaile.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" fetchpriority="high" defer></script>
+  <title>有课咩 gdmuAYN · 广东医科大学课表、成绩与考试日程</title>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+ <symbol id="download-icon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3q0 3 3 3h10q3 0 3-3v-3"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 8.3v7.4l6-3.7Z" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+ <symbol id="qr" viewBox="0 0 24 24"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM21 14v3M14 21h3m4 0v-1"/></symbol>
+ <symbol id="redo" viewBox="0 0 24 24"><path d="M21 5v6h-6m6 0a9 9 0 1 0-2.6 7"/></symbol>
+</svg>
+<header class="wrap mast">
+  <a class="brand" href="#top" aria-label="有课咩首页"><img src="assets/hello.webp" alt="" width="62" height="62">有课咩</a>
+  <nav aria-label="主导航" id="nav"><a href="#tour">功能介绍</a><a href="#campus">教务功能</a><a href="#questions">常见问题</a></nav>
+  <a class="nav-download" href="#download">下载应用 <svg aria-hidden="true"><use href="#download-icon"/></svg></a>
+  <button class="menu" type="button" aria-label="展开导航" aria-controls="nav" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+</header>
+<main id="main">
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <div class="intro">
+      <h1 id="hero-title">今日有课咩？<br>问问小鹭。</h1>
+      <p>给广东医科大学同学的随身校园助手。<br>看课表、查成绩、记考试，两校区通用。</p>
+      <div class="actions">
+        <a class="button main-action" href="#download"><svg aria-hidden="true"><use href="#download-icon"/></svg><span>Android 下载</span></a>
+        <a class="watch" href="assets/week-demo.mp4" data-demo><svg aria-hidden="true"><use href="#play"/></svg>看课表演示</a>
+      </div>
+      <span class="availability" id="hero-release" role="status">Android 8.0 及以上</span>
+    </div>
+    <button class="greet" type="button" aria-label="和小鹭打个招呼">
+      <img fetchpriority="high" src="assets/school-run.webp" width="1360" height="1094" alt="小鹭挎着蓝色书包，抱着课本，迎着太阳往教学楼跑。">
+      <span class="speech" aria-live="polite"></span>
+    </button>
+  </section>
+
+  <section id="tour" class="tour band" aria-labelledby="tour-title">
+    <div class="wrap tour-body">
+      <div class="tour-copy">
+        <h2 id="tour-title" data-enter>先看今天，<br>再看这周。</h2>
+        <p data-enter>点一点，看看小鹭怎么陪你过一天。</p>
+        <div class="choices" role="group" aria-label="切换应用画面" data-enter>
+          <button class="option" type="button" aria-pressed="true" data-screen="today"><span>今天的安排</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button class="option" type="button" aria-pressed="false" data-screen="week"><span>一周课表</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button class="option" type="button" aria-pressed="false" data-screen="bells"><span>校区作息</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button class="option" type="button" aria-pressed="false" data-screen="feedback"><span>意见反馈</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+        <p id="screen-copy" aria-live="polite">下一节课几点开始、在哪间教室，打开首页就能看到。实验、小组讨论也能自己加进日程。</p>
+      </div>
+      <figure class="screen-stage" data-enter>
+        <div class="phone">
+          <img class="active" data-view="today" loading="lazy" fetchpriority="low" src="assets/today.webp" width="720" height="1600" alt="今日安排示例，显示当前课程和接下来的日程。">
+          <video data-view="week" muted playsinline preload="none" data-poster="assets/week.webp" aria-label="周课表演示，每节课左侧都有起止时间。" aria-hidden="true"></video>
+          <img data-view="bells" data-src="assets/bells.webp" width="720" height="1600" alt="东莞校区作息示例，显示每一节的上课和下课时间。" aria-hidden="true">
+          <img data-view="feedback" data-src="assets/feedback.webp" width="720" height="1600" alt="反馈页示例，可附加截图和一段录屏。" aria-hidden="true">
+        </div>
+        <figcaption>Android 应用界面 · 演示数据</figcaption>
+        <button type="button" class="clip-control" hidden>播放演示</button>
+      </figure>
+    </div>
+  </section>
+
+  <section id="campus" class="wrap campus" aria-labelledby="campus-title">
+    <h2 id="campus-title" data-enter>上课之外，也有小鹭。</h2>
+    <div class="board">
+      <article class="marks" data-enter>
+        <h3>成绩，一门门看清楚</h3>
+        <p>总评放在前面。学校开放分项时，还能看到平时分和期末分。未开放的分数不做推算。</p>
+        <div class="report" data-ui>
+          <div><strong>生理学</strong><span>成绩示例</span></div>
+          <dl><div><dt>总评</dt><dd>88</dd></div><div><dt>平时分</dt><dd>92</dd></div><div><dt>期末分</dt><dd>86</dd></div></dl>
+        </div>
+      </article>
+      <article class="exam" data-enter>
+        <h3>考试时间，一起记</h3>
+        <p>从教务系统同步本学期的考试。日期、时间和考场都能在日程里核对。</p>
+        <div class="exam-slip" data-ui><span>考试示例</span><strong>医学统计学</strong><span>周三　09:00 – 11:00　A201</span></div>
+      </article>
+      <article class="widget" data-enter>
+        <div><h3>手机桌面看下一节</h3><p>把小组件放到桌面，出门前瞄一眼时间和地点。打开课前提醒，小鹭会提前叫你出发。</p></div>
+        <img loading="lazy" src="assets/hello.webp" alt="嘴里叼着铅笔的小鹭探出头。" width="300" height="300">
+      </article>
+    </div>
+  </section>
+
+  <section id="questions" class="wrap faq" aria-labelledby="faq-title">
+    <div data-enter><h2 id="faq-title">常见问题</h2><p>还有想问的？到应用里的「我的 → 意见反馈」给小鹭写张便笺。</p><img class="ask-art" src="assets/questions.webp" alt="小鹭拿起了放大镜。" loading="lazy" width="680" height="544"></div>
+    <div class="questions" data-enter>
+      <details open><summary>东莞和湛江校区怎么切换？</summary><p>首次使用不会替你选校区。同步课表时，应用会读取课程所属校区的作息。要手动设置，可在「我的 → 校区与作息」里分别核对两个校区的节次时间。</p></details>
+      <details><summary>登录一次，每天都要重新验证吗？</summary><p>返回应用会保留校方登录状态，课表、成绩和考试共用这次登录。学校要求重新验证时，需要你在统一认证页面完成。校外连接不畅时，可从「我的 → 服务连接」打开 aTrust。</p></details>
+      <details><summary>成绩和课表会传到哪里？</summary><p>手机直接连接学校教务系统。有课咩的服务器不代理学校登录，也不收集你的成绩和个人课表。发送反馈时，请先遮住截图和录屏中的敏感信息。</p></details>
+      <details><summary>可以在 iPhone 或鸿蒙手机上用吗？</summary><p>目前提供 Android 版本，要求 Android 8.0 或更高版本。iOS 和鸿蒙原生版尚未开放下载。</p></details>
+      <details><summary>怎么反馈问题或提新功能？</summary><p>在「我的 → 意见反馈」里选择问题反馈或功能建议。可以附上最多 6 张图片和 1 段不超过 100 MB 的 MP4 录屏，合计不超过 120 MB。发送后可复制反馈编号。</p></details>
+    </div>
+  </section>
+
+  <section id="download" class="download band" aria-labelledby="download-title">
+    <div class="wrap get">
+      <div class="get-copy">
+        <h2 id="download-title" data-enter>把小鹭带在身边</h2>
+        <p class="system">Android 8.0 及以上</p>
+        <div id="releases" aria-live="polite" aria-busy="true"><p>正在检查可下载的版本…</p></div>
+        <div class="utilities">
+          <button type="button" id="refresh"><svg aria-hidden="true"><use href="#redo"/></svg>刷新发布状态</button>
+          <button type="button" id="open-qr"><svg aria-hidden="true"><use href="#qr"/></svg>手机扫码查看</button>
+        </div>
+        <noscript>请启用 JavaScript，查看已发布的 Android 安装包。</noscript>
+      </div>
+      <img class="cloud" data-enter src="assets/cloud-reader.webp" loading="lazy" alt="小鹭坐在云上，用手机查看明天的安排。" width="940" height="627">
+    </div>
+  </section>
+</main>
+<footer class="wrap foot">
+  <div><a class="wordmark" href="#top">有课咩 · gdmuAYN</a><p>面向广东医科大学学生的独立工具 · 非校方官方应用</p></div>
+  <div><a href="https://github.com/LZZLHY/gdmuAYN" aria-label="在 GitHub 查看 gdmuAYN 源码">GitHub 开源</a><a href="assets/font-license.txt">字体许可</a><a href="#top">回到顶部 ↑</a></div>
+</footer>
+<dialog id="player" aria-labelledby="player-title">
+  <div class="dialog-head"><h2 id="player-title">课表演示</h2><button type="button" data-close aria-label="关闭演示"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+  <video controls playsinline preload="none" aria-label="在一周课表中点选课程，再切换到日视图的无声演示"></video>
+  <p>点选课块看详情，切到日视图看全天安排。</p>
+</dialog>
+<dialog id="mobile" aria-labelledby="mobile-title">
+  <div class="dialog-head"><h2 id="mobile-title">在手机上打开</h2><button type="button" data-close aria-label="关闭二维码"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+  <img src="assets/mobile.png" loading="lazy" alt="有课咩官网下载区二维码" width="264" height="264">
+  <p>用手机相机扫码，打开本页的下载区。</p>
+</dialog>
+</body>
+</html>
