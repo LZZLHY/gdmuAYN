@@ -121,7 +121,8 @@ internal fun weekRange(monday:LocalDate):String{
 }
 
 @Composable fun WeekView(vm:CampusModel,date:LocalDate,today:LocalDate,data:LocalClasses?,cal:CampusCalendar,manual:List<Meeting>,
-    day:(LocalDate)->Unit,add:(Long)->Unit,select:(Meeting)->Unit,detail:(ClassPeriod)->Unit,open:(String)->Unit){
+    onDate:(LocalDate)->Unit,add:(Long)->Unit,select:(Meeting)->Unit,detail:(ClassPeriod)->Unit,open:(String)->Unit,
+    initialDaily:Boolean=false){
     val ctx=LocalContext.current
     val term=data?.timetable?.period
     val status by vm.classes.status.collectAsStateWithLifecycle()
@@ -138,14 +139,17 @@ internal fun weekRange(monday:LocalDate):String{
     val maxWeek=school.flatMap{it.index}.maxOrNull()?.coerceAtLeast(1)?:24
     var list by rememberSaveable{mutableStateOf(false)}
     var diffs by remember {mutableStateOf(false)}
-    var daily by rememberSaveable {mutableStateOf(false)}
+    var daily by rememberSaveable {mutableStateOf(initialDaily)}
     var clockSheet by remember {mutableStateOf(false)}
     val minute by produceState(now().minuteOfDay()){while(true){value=now().minuteOfDay();kotlinx.coroutines.delay(15000)}}
     val timetableRows=remember(cal,data){cal.meetings(data?.timetable)}
-    var pick by remember(week,monday,school){mutableStateOf<List<ClassPeriod>>(emptyList())}
-    val focused=pick.firstOrNull()?:rows.firstOrNull{it.weekday==date.dayOfWeek.value&&date==today&&(cal.time(it)?.until?:0)>minute}
-        ?:rows.firstOrNull{it.weekday==date.dayOfWeek.value}?:rows.firstOrNull()
-    val axis=data?.axis(focused,cal)?:cal.bells
+    var pick by remember(showWeek,monday,school,raw){mutableStateOf<List<ClassPeriod>>(emptyList())}
+    val day:(LocalDate)->Unit={next->pick=emptyList();onDate(next)}
+    val focus=remember(rows,pick,date,today,minute,cal,raw){
+        coursesInFocus(rows,pick,date,today,minute,cal,raw)
+    }
+    val focused=focus.firstOrNull()
+    val axis=if(focused==null)cal.bells else data?.axis(focused,cal)?:cal.bells
     val axisLabel=focused?.campusLabel?.ifBlank{null}?:cal.campus
     val colors=remember(school){school.map{it.course}.distinct().sorted().withIndex().associate{it.value to pastels[it.index%pastels.size]}}
     val move:(Int)->Unit={delta->if(raw)preview=(preview+delta).coerceIn(1,maxWeek) else day(date.plusWeeks(delta.toLong()))}
@@ -153,10 +157,10 @@ internal fun weekRange(monday:LocalDate):String{
         label=if(raw||actual!=null)"第 $week 周" else "周课表",
         dateRange=if(raw)"按教学周预览，待校准" else weekRange(monday),
         returnLabel=when{raw&&preview!=1->"首周";!raw&&date!=today->"回到今天";else->null},
-        onReturn={pick=emptyList();if(raw)preview=1 else day(today)},
+        onReturn={if(raw){pick=emptyList();preview=1}else day(today)},
         sync={ctx.school(timetable=true)},add={add(date.toEpochDay())}
     ){dismiss->
-        if(!raw)DropdownMenuItem(text={Text("回到今天")},onClick={pick=emptyList();day(today);dismiss()})
+        if(!raw)DropdownMenuItem(text={Text("回到今天")},onClick={day(today);dismiss()})
         if(raw||mapped)for(n in 1..maxWeek)DropdownMenuItem(text={Text("第 $n 周")},onClick={
             if(raw)preview=n else cal.monday?.let{day(LocalDate.ofEpochDay(it+7L*(n-1)))}
             dismiss()
@@ -230,7 +234,7 @@ internal fun weekRange(monday:LocalDate):String{
                 Icon(Icons.Outlined.KeyboardArrowRight,"课程详情",tint=Ink)
             }
         }
-        if(pick.size>1)for(other in pick.drop(1)) TextButton(onClick={detail(other)}){Text("同一时段 · "+other.course)}
+        for(other in focus.drop(1)) TextButton(onClick={detail(other)}){Text("同一时段 · "+other.course)}
     }
     Box(Modifier.fillMaxWidth().pointerInput(raw,week,date,maxWeek){
         var delta=0f
@@ -246,7 +250,7 @@ internal fun weekRange(monday:LocalDate):String{
             val active=if(raw)k.toInt() else cal.week(k)
             val drawn=if(mapped||raw)school.filter{active in it.index} else emptyList()
             BoundGrid(start,date,raw,drawn,if(raw)emptyList()else manual,cal.copy(bells=axis),focused,colors,
-                {pick=emptyList();day(it)},{pick=it},select,today,minute){clockSheet=true}
+                day,{pick=it},select,today,minute){clockSheet=true}
         }
     }
 
@@ -292,7 +296,7 @@ internal fun weekRange(monday:LocalDate):String{
             }
             for(i in 1..slots){
                 val b=cal.bells[i]
-                val onNow=!raw&&today in monday..monday.plusDays(6)&&b!=null&&minute in b.from until b.until
+                val onNow=!raw&&date==today&&today in monday..monday.plusDays(6)&&b!=null&&minute in b.from until b.until
                 val sep=b!=null && cal.bells[i-1]?.let{b.from-it.until>=45}==true
                 HorizontalDivider(Modifier.offset(y=y(i)-1.dp).padding(horizontal=7.dp),thickness=if(sep)1.6.dp else .55.dp,
                     color=if(sep)MaterialTheme.colorScheme.primary.copy(alpha=.42f) else MaterialTheme.colorScheme.outlineVariant)
@@ -314,7 +318,10 @@ internal fun weekRange(monday:LocalDate):String{
                 val x=left+cw*i
                 val current=!raw&&d==date
                 if(current)Box(Modifier.offset(x,11.dp).width(cw-1.dp).height(55.dp+height*slots).background(Lemon.copy(alpha=.22f),RoundedCornerShape(13.dp)))
-                Column(Modifier.offset(x,11.dp).width(cw).height(48.dp).clickable(enabled=!raw){day(d)},horizontalAlignment=Alignment.CenterHorizontally){
+                Column(Modifier.offset(x,11.dp).width(cw).height(48.dp).semantics{
+                    selected=current
+                    if(!raw)contentDescription=d.shortDate()
+                }.clickable(enabled=!raw){day(d)},horizontalAlignment=Alignment.CenterHorizontally){
                     if(!raw)Text("一二三四五六日"[i].toString(),fontSize=12.sp,lineHeight=18.sp)
                     if(!raw)Box(Modifier.size(24.dp).background(if(current)Ink else Color.Transparent,CircleShape),contentAlignment=Alignment.Center){
                         Text(d.dayOfMonth.toString(),fontSize=13.sp,lineHeight=15.sp,fontWeight=FontWeight.Bold,color=if(current)Color.White else ink)
@@ -328,13 +335,13 @@ internal fun weekRange(monday:LocalDate):String{
                 for(group in groups){
                     val row=group.first()
                     val span=group.maxOf{it.last}-row.first+1
-                    val hot=row==focused
+                    val hot=focused!=null&&focused in group
                     val color by animateColorAsState(if(hot)Ink else colors[row.course]?:Sky,tween(160),label="课签选中")
                     val caption=if(group.size>1)"+"+(group.size-1)+" 门" else Regex("[A-Za-z]?\\d{2,4}[A-Za-z]?$").find(row.place)?.value?:row.place
                     val tag=if(group.size>1)"同一时段 "+group.size+" 门课" else row.course
                     val font=if(cw<43.dp)10.sp else 11.sp
                     Column(Modifier.offset(x+1.dp,62.dp+height*(row.first-1)).width(cw-3.dp).height(height*span-4.dp)
-                        .clip(RoundedCornerShape(9.dp)).background(color).semantics {contentDescription=tag+" 第"+row.sections+"节"}
+                        .clip(RoundedCornerShape(9.dp)).background(color).semantics {contentDescription=tag+" 第"+row.sections+"节";selected=hot}
                         .bounce { if(!raw)day(d);choose(group) }.padding(horizontal=2.dp,vertical=4.dp),
                         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceBetween){
                         Text(row.course,fontSize=font,lineHeight=13.sp,fontWeight=FontWeight.SemiBold,color=if(hot)Lemon else Ink,textAlign=TextAlign.Center,

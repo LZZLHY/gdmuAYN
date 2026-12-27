@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import androidx.glance.appwidget.updateAll
 import cn.gdmuayn.core.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -35,6 +34,9 @@ object AgendaRefresh {
                         app.calendar.current.value.resolved(classes).meetings(classes?.timetable)+app.exams.items.value
                     val instant=current.toInstant().toEpochMilli()
                     val pending=mutableListOf<Long>()
+                    // Keep relative labels correct across midnight without a repeating minute alarm.
+                    if(meetings.isNotEmpty()&&CampusWidgets.hasClasses(app))
+                        pending+=current.toLocalDate().plusDays(1).atStartOfDay(china).toInstant().toEpochMilli()
                     val notices=mutableListOf<String>()
                     val sent=prefs.getStringSet("sent",emptySet()).orEmpty().toMutableSet()
                     sent.removeAll{it.substringBefore(':').toLongOrNull()?.let{day->day<date-1}!=false}
@@ -65,7 +67,7 @@ object AgendaRefresh {
                     } else if(!delivery) app.getSystemService(NotificationManager::class.java).cancel(108)
                     pending.minOrNull()?.let{alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,it,intent)}
                 }
-                NextClassWidget().updateAll(app)
+                CampusWidgets.updateClasses(app)
             } finally {done()}
         }
     }
@@ -75,6 +77,10 @@ object AgendaRefresh {
 class ReminderReceiver:BroadcastReceiver(){
     override fun onReceive(context:Context,intent:Intent){
         val result=goAsync()
-        AgendaRefresh.run(context,intent.action=="cn.gdmuayn.campus.TICK"){result.finish()}
+        val delivery=intent.action=="cn.gdmuayn.campus.TICK"
+        AgendaRefresh.run(context,delivery){
+            if(delivery)result.finish()
+            else CampusWidgets.refresh(context,CardKind.Meters,manageWorker=true){result.finish()}
+        }
     }
 }

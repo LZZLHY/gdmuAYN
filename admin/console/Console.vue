@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {computed,ref,onMounted,onUnmounted,nextTick,watch} from 'vue'
 import {LayoutDashboard, PackageCheck, BookOpen, ShieldCheck, LogOut, RefreshCw, ArrowUpRight, ArrowRight, Plus, Radio, TriangleAlert, CheckCircle2, CalendarDays, Newspaper, FileArchive, X, Search, Clock3, KeyRound, Cloud, ChevronRight, History, Feather, PanelLeft, Menu, FlaskConical, FileCheck, Laptop} from 'lucide-vue-next'
-import {Inbox} from 'lucide-vue-next'
+import {Inbox, Droplets} from 'lucide-vue-next'
+import Utilities from './Utilities.vue'
 import FeedbackInbox from './FeedbackInbox.vue'
 import SignIn from './SignIn.vue'
 import egret from './egret.webp'
@@ -12,8 +13,8 @@ import ActivityChart from './ActivityChart.vue'
 import DeviceManager from './DeviceManager.vue'
 import ThemePicker from './ThemePicker.vue'
 import Pager from './Pager.vue'
-const pages=['工作概览','版本发布','校园资料','操作审计','授权与安全','用户反馈']
-const icons=[LayoutDashboard,PackageCheck,BookOpen,History,ShieldCheck,Inbox]
+const pages=['工作概览','版本发布','校园资料','操作审计','授权与安全','用户反馈','宿舍水电']
+const icons=[LayoutDashboard,PackageCheck,BookOpen,History,ShieldCheck,Inbox,Droplets]
 const page=ref(0),session=ref<Session>(),data=ref<Snapshot>(),busy=ref(false),opening=ref(true),notice=ref(''),error=ref(''),ok=ref('')
 const resumeAvailable=ref(false),resumeBusy=ref(false),openingText=ref('正在检查登录状态…')
 const signOutChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('gdmu-console-lock'):undefined
@@ -170,7 +171,7 @@ function submit(){
 }
 const compact=ref(false),mobile=ref(false),offset=ref(0),channelFilter=ref('all'),perPage=10
 const finder=ref<HTMLDialogElement>(),term=ref('')
-const subtitles=['查看版本分发、资料同步和最近的安全事件。','核对 Android 安装包与发布通道。显示最近 250 份记录及所有在线版本。','对照学校原文核查校历及教务公告。','按操作类型或设备检索最近 150 条审计记录。','管理私钥访问权限和管理员登录安全。','查看同学发来的问题和功能建议，记录处理进展。']
+const subtitles=['查看版本分发、资料同步和最近的安全事件。','核对 Android 安装包与发布通道。显示最近 250 份记录及所有在线版本。','对照学校原文核查校历及教务公告。','按操作类型或设备检索最近 150 条审计记录。','管理私钥访问权限和管理员登录安全。','查看同学发来的问题和功能建议，记录处理进展。','首次绑定后按表轮询，解绑后继续记录。时间均为北京时间。']
 const actor=(key:string)=>key==='guest'?'未登录访客':key==='admin'?'管理员':key
 const allowed=computed(()=>data.value?.devices.filter(d=>!d.revoked)||[])
 const metrics=computed(()=>[
@@ -183,7 +184,7 @@ const activeSource=computed(()=>sources.value.find(s=>s.key===catalogTab.value)!
 const articles=computed(()=>activeSource.value.rows.filter(x=>(x.title+x.date).includes(query.value.trim())))
 const slice=<T,>(items:T[])=>items.slice(offset.value*perPage,(offset.value+1)*perPage)
 watch([query,filter,eventFilter,catalogTab,channelFilter,page],()=>offset.value=0)
-watch(data,()=>{if(offset.value*perPage>=([0,filtered.value.length,articles.value.length,events.value.length,0,0][page.value]))offset.value=0})
+watch(data,()=>{if(offset.value*perPage>=([0,filtered.value.length,articles.value.length,events.value.length,0,0,0][page.value]))offset.value=0})
 function jumpMetric(m:typeof metrics.value[number]){nav(m.to);filter.value=m.state}
 async function updated(msg:string){await refresh();if(session.value)ok.value=msg}
 type Result={kind:string,label:string,icon:typeof BookOpen,to:number,b?:Build,source?:'calendars'|'notices'}
@@ -217,7 +218,7 @@ onUnmounted(()=>window.removeEventListener('keydown',shortcuts))
   <div class="wordmark"><div class="logo"><Feather/></div><div class="sideText"><strong>有课咩</strong><small>运营管理中心</small></div>
    <button class="icon phone" aria-label="收起导航" @click="mobile=false"><X/></button></div>
   <nav aria-label="管理功能">
-   <template v-for="i in [0,1,2,5,3,4]" :key="i">
+   <template v-for="i in [0,1,2,6,5,3,4]" :key="i">
     <small v-if="i===0||i===3" class="navGroup sideText">{{i===0?'工作空间':'安全与权限'}}</small>
     <button :aria-current="i===page?'page':undefined" :aria-label="pages[i]" :title="pages[i]" @click="nav(i)"><component :is="icons[i]"/><span class="sideText">{{pages[i]}}</span><b v-if="i===1&&queued.length" class="sideText">{{queued.length}}</b></button>
    </template>
@@ -314,6 +315,7 @@ onUnmounted(()=>window.removeEventListener('keydown',shortcuts))
       <div class="grow"><strong>{{actions[e.action]||e.action}}</strong><small>{{actor(e.actor)}} {{e.subject}}</small></div><time>{{fullDate(e.at)}}</time></div>
      <Pager :total="events.length" :size="perPage" v-model="offset"/>
     </section>
+    <Utilities v-else-if="page===6" :csrf="session.csrf" :updated-at="data.checkedAt" @expired="lockPage" @activity="idle=Date.now()+session.idleSeconds*1000" />
     <FeedbackInbox v-else-if="page===5" :csrf="session.csrf" :updated-at="data.checkedAt" @expired="lockPage" @activity="idle=Date.now()+session.idleSeconds*1000" />
     <template v-else-if="page===4">
      <BrowserTrust :session="session" :updated-at="data.checkedAt" @expired="clear('登录已失效，请重新验证。')" @updated="updated"/>

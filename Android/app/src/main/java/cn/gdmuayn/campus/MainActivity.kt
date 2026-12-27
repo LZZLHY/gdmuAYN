@@ -36,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -59,9 +60,27 @@ val Hand=FontFamily(Font(R.font.kuaile))
 val pastels=listOf(Sky,Mint,Lilac,Blush,Lemon,Color(0xffffd6e7))
 val ink @Composable get()=MaterialTheme.colorScheme.onSurface
 
+private fun Intent?.widgetDay(today:LocalDate):Long{
+    val date=today.toEpochDay()
+    if(this?.action!=SCHEDULE_ACTION)return date
+    return getLongExtra(SCHEDULE_DAY,date).takeIf{it in date..date+730}?:date
+}
+
 class MainActivity:ComponentActivity(){
     private val model:CampusModel by viewModels()
-    override fun onResume(){super.onResume();model.onForeground()}
+    internal var widgetRoute by mutableStateOf<Intent?>(null)
+        private set
+    override fun onNewIntent(intent:Intent){
+        super.onNewIntent(intent)
+        if(intent.action==UTILITY_ACTION||intent.action==SCHEDULE_ACTION)widgetRoute=intent
+    }
+    override fun onResume(){
+        super.onResume()
+        model.onForeground()
+        // Launchers may discard their cached RemoteViews during an upgrade or force-stop.
+        CampusWidgets.refresh(this,CardKind.Classes)
+        CampusWidgets.refresh(this,CardKind.Meters)
+    }
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -168,6 +187,7 @@ fun Context.article(s:String){
 @Composable private fun CampusApp(vm:CampusModel){
     val ctx=LocalContext.current
     val updates:UpdateModel=viewModel()
+    val voice=remember(ctx){EgretVoice(ctx.applicationContext)}
     val clock by produceState(initialValue=now()){while(true){value=now();delay(15000)}}
     val today=clock.toLocalDate()
     val manual by vm.lessons.collectAsStateWithLifecycle()
@@ -177,12 +197,26 @@ fun Context.article(s:String){
     val exams by vm.exams.items.collectAsStateWithLifecycle()
     val feed by vm.feed.collectAsStateWithLifecycle()
     val all=remember(manual,classes,calendar,exams){manual+calendar.meetings(classes?.timetable)+exams}
-    var tab by rememberSaveable{mutableIntStateOf(0)}
-    var date by rememberSaveable{mutableLongStateOf(today.toEpochDay())}
+    val activity=ctx as? MainActivity
+    var fromDesk by rememberSaveable{mutableStateOf(activity?.intent?.action==SCHEDULE_ACTION)}
+    var deskRequest by rememberSaveable{mutableIntStateOf(0)}
+    var tab by rememberSaveable{mutableIntStateOf(if(activity?.intent?.action==SCHEDULE_ACTION)1 else 0)}
+    var date by rememberSaveable{mutableLongStateOf(activity?.intent.widgetDay(today))}
     var edit by remember{mutableStateOf<Meeting?>(null)}
     var detail by remember{mutableStateOf<ClassPeriod?>(null)}
-    var overlay by rememberSaveable{mutableStateOf("")}
+    var overlay by rememberSaveable{mutableStateOf(if ((ctx as? MainActivity)?.intent?.action == UTILITY_ACTION) "utilities" else "")}
     var calendarTab by rememberSaveable{mutableStateOf(false)}
+    LaunchedEffect(activity?.widgetRoute){
+        val action=activity?.widgetRoute?.action?:return@LaunchedEffect
+        if(action==UTILITY_ACTION||action==SCHEDULE_ACTION){
+            edit=null;detail=null
+            overlay=if(action==UTILITY_ACTION)"utilities" else ""
+            if(action==SCHEDULE_ACTION){
+                tab=1;date=activity.widgetRoute.widgetDay(today)
+                fromDesk=true;deskRequest++
+            }
+        }
+    }
     val add:(Long)->Unit={day->
         val h=if(day==today.toEpochDay())(clock.hour+1).coerceIn(7,22)*60 else 480
         edit=Meeting(0,"新日程","","课程",day,h,h+90)
@@ -194,20 +228,23 @@ fun Context.article(s:String){
     val open:(String)->Unit={overlay=it}
     StartupUpdateHost(updates,homeClear=tab==0&&overlay.isEmpty()&&edit==null&&detail==null)
     BackHandler(enabled=tab!=0||overlay!=""){if(overlay!="")overlay="" else tab=0}
-    Scaffold(containerColor=MaterialTheme.colorScheme.background,bottomBar={if(overlay=="")BottomStrip(tab){tab=it}}){pad->
+    Scaffold(containerColor=MaterialTheme.colorScheme.background,bottomBar={if(overlay=="")BottomStrip(tab){if(it!=1)fromDesk=false;tab=it}}){pad->
         Box(Modifier.fillMaxSize().padding(pad),contentAlignment=Alignment.TopCenter){
             AnimatedContent(overlay.ifEmpty{tab.toString()},modifier=Modifier.widthIn(max=640.dp).fillMaxSize(),
                 transitionSpec={(fadeIn(tween(180))+slideInVertically(spring(.74f,380f)){it/22}) togetherWith fadeOut(tween(95))},label="页面切换"){key->
                 if(key=="feedback") FeedbackPage(close={overlay=""})
                 else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=18.dp).padding(bottom=20.dp)){
                     when(key){
-                        "0"->Home(clock,classes,calendar,all,feed,add,select,{tab=1;date=today.toEpochDay()},{calendarTab=false;tab=2},open)
-                        "1"->WeekView(vm,LocalDate.ofEpochDay(date),today,classes,calendar,manual+exams,{date=it.toEpochDay()},add,select,{detail=it},open)
+                        "0"->Home(clock,classes,calendar,all,feed,voice,add,select,{tab=1;date=today.toEpochDay()},{calendarTab=false;tab=2},open)
+                        "1"->key(deskRequest){WeekView(vm,LocalDate.ofEpochDay(date),today,classes,calendar,manual+exams,
+                            {date=it.toEpochDay()},add,select,{detail=it},open,initialDaily=fromDesk)}
                         "2"->Academic(feed,calendarTab,{calendarTab=it},vm::refresh,open)
-                        "3"->MyPage(vm,manual,preferences,{calendarTab=true;tab=2},open)
+                        "3"->MyPage(vm,manual,preferences,voice,{calendarTab=true;tab=2},open)
                         "bells"->BellEditor(vm.calendar,classes?.timetable?.period?:currentTerm(),classes,{overlay=""},{overlay="";calendarTab=true;tab=2})
                         "exams"->ExamList(exams,manual,{overlay=""}){edit=Meeting(0,"新日程","","考试",today.toEpochDay(),540,640)}
                         "reminders"->ReminderSettings{overlay=""}
+                        "utilities"->UtilityPage{overlay=""}
+                        "widgets"->WidgetPicker{overlay=""}
                         "update"->UpdatePage(updates){overlay=""}
                         "network"->ConnectionPage(vm){overlay=""}
                     }
@@ -232,12 +269,12 @@ fun Context.article(s:String){
     }}
 }
 
-@Composable private fun Home(clock:ZonedDateTime,data:LocalClasses?,cal:CampusCalendar,all:List<Meeting>,feed:FeedState,add:(Long)->Unit,
+@Composable private fun Home(clock:ZonedDateTime,data:LocalClasses?,cal:CampusCalendar,all:List<Meeting>,feed:FeedState,voice:EgretVoice,add:(Long)->Unit,
     select:(Meeting)->Unit,week:()->Unit,news:()->Unit,open:(String)->Unit) {
     val ctx=LocalContext.current
     val day=clock.toLocalDate().toEpochDay()
     val weekNo=cal.week(day)
-    val hello=when(clock.hour){in 5..10->"早呀，同学！";in 11..13->"中午好呀！";in 14..17->"下午好呀！";else->"晚上好呀！"}
+    val hello=when(clock.hour){in 5..10->"早呀，同学！";in 11..13->"中午好呀！";in 14..17->"下午好呀！";in 18..22->"晚上好呀！";else->"夜深啦！"}
     PageHead(hello,clock.toLocalDate().shortDate()+if(weekNo!=null)"  ·  第 "+weekNo+" 周" else ""){
         CircleAction(Icons.Outlined.School,"查成绩"){ctx.school()}
         CircleAction(Icons.Outlined.Add,"添加日程",true){add(day)}
@@ -256,10 +293,11 @@ fun Context.article(s:String){
     var greeting by remember{mutableStateOf("")}
     LaunchedEffect(cheer){
         if(cheer>0){
-            greeting=listOf("一起加油！","课间喝口水","慢慢来，也很棒","别忘了带课本")[(cheer-1)%4]
+            val scene=greetingMoment(clock.minuteOfDay(),m?.takeIf{!empty},pending||unscheduled.isNotEmpty())
+            greeting=voice.next(scene)
             wink.snapTo(1f)
             wink.animateTo(0f,spring(.33f,280f))
-            delay(1450)
+            delay(2100)
             greeting=""
         }
     }
@@ -269,7 +307,8 @@ fun Context.article(s:String){
     }){
         Image(painterResource(picture),null,Modifier.matchParentSize(),contentScale=ContentScale.FillBounds)
         Column(Modifier.fillMaxWidth(.56f).padding(start=17.dp,end=2.dp,top=18.dp,bottom=17.dp)){
-            Surface(Modifier.graphicsLayer{rotationZ=-3f+wink.value*9f;translationY=wink.value*(-8).dp.toPx()},shape=CircleShape,color=Color.White,border=BorderStroke(1.3.dp,Ink)){
+            Surface(Modifier.graphicsLayer{rotationZ=-3f+wink.value*9f;translationY=wink.value*(-8).dp.toPx()}
+                .semantics{liveRegion=androidx.compose.ui.semantics.LiveRegionMode.Polite},shape=RoundedCornerShape(16.dp),color=Color.White,border=BorderStroke(1.3.dp,Ink)){
                 AnimatedContent(greeting.ifEmpty{title},label="小鹭的问候"){
                     Text(it,fontWeight=FontWeight.SemiBold,fontSize=12.sp,lineHeight=17.sp,modifier=Modifier.padding(horizontal=11.dp,vertical=5.dp),color=Ink)
                 }
@@ -294,6 +333,7 @@ fun Context.article(s:String){
             }
         }
     }
+    HomeUtilities(clock.toEpochSecond()){open("utilities")}
     Label("今天的安排","看周课表 ›",week)
     if(rows.isEmpty()&&unscheduled.isEmpty()) {
         if(pending)Hint("确认第一教学周后，小鹭会把学校课程排到对应日期。")

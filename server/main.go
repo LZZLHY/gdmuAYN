@@ -42,6 +42,10 @@ func routes(store Store) http.Handler {
 	mux := http.NewServeMux()
 	if db, ok := store.(Postgres); ok {
 		publicUpdates(mux, db)
+		utilities := newUtilityAPI(db)
+		for _, path := range []string{"directory", "bind", "read"} {
+			mux.Handle("POST /v1/utilities/"+path, utilities)
+		}
 		mux.Handle("POST /v1/feedback", newFeedbackInbox(db.saveFeedback))
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { fmt.Fprintln(w, `{"status":"ok"}`) })
@@ -83,7 +87,7 @@ func routes(store Store) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		upload := r.Method == "POST" && r.URL.Path == "/v1/feedback" && r.URL.RawPath == ""
+		upload := r.Method == "POST" && (r.URL.Path == "/v1/feedback" || utilityPath(r.URL.Path)) && r.URL.RawPath == ""
 		if r.URL.RawQuery != "" || r.URL.ForceQuery || (!upload && r.ContentLength != 0) || r.Header.Get("Cookie") != "" || r.Header.Get("Authorization") != "" {
 			w.WriteHeader(400)
 			fmt.Fprintln(w, `{"error":"public_requests_only"}`)

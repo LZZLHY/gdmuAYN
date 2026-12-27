@@ -2,7 +2,6 @@ package cn.gdmuayn.campus
 
 import android.app.Application
 import android.content.Context
-import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.*
@@ -117,7 +116,7 @@ class CampusModel(app:Application):AndroidViewModel(app) {
     fun privacy(hide:Boolean){
         hidePlace.value=hide
         prefs.edit().putBoolean("hidePlace",hide).apply()
-        viewModelScope.launch { NextClassWidget().updateAll(appContext()) }
+        CampusWidgets.refresh(appContext(),CardKind.Classes)
     }
     private fun appContext()=getApplication<Application>()
     private var job:Job?=null

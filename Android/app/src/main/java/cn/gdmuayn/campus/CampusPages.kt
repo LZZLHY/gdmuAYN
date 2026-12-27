@@ -1,9 +1,7 @@
 package cn.gdmuayn.campus
 
-import android.appwidget.AppWidgetManager
 import android.content.*
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
@@ -64,7 +62,7 @@ import java.time.LocalDate
         HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)
     }
 }
-@Composable fun MyPage(vm:CampusModel,manual:List<Meeting>,cal:CampusCalendar,calendar:()->Unit,open:(String)->Unit){
+@Composable internal fun MyPage(vm:CampusModel,manual:List<Meeting>,cal:CampusCalendar,voice:EgretVoice,calendar:()->Unit,open:(String)->Unit){
     val ctx=LocalContext.current
     val active by vm.account.saved.collectAsStateWithLifecycle()
     val feed by vm.feed.collectAsStateWithLifecycle()
@@ -79,28 +77,26 @@ import java.time.LocalDate
         Icon(Icons.Outlined.KeyboardArrowRight,null)
     }
     Label("校园设置")
+    Choice(Icons.Outlined.WaterDrop,"宿舍水电","查看余电和余水，设置低余量提醒",Sky){open("utilities")}
     Choice(Icons.Outlined.Place,"校区与作息",cal.campus.ifEmpty{if(courses?.hours?.isNotEmpty()==true)"跟随学校课程 · 未预选校区" else "未选择校区"},Lemon){open("bells")}
     Choice(Icons.Outlined.Notifications,"课前提醒","设置课程和考试的提醒时间",Blush){open("reminders")}
     Choice(Icons.Outlined.CalendarMonth,"学校校历","查看教务部校历原文",Lilac,calendar)
-    Choice(Icons.Outlined.Widgets,"添加桌面小组件","按已确认的上课时间显示下一项",Sky){
-        val m=AppWidgetManager.getInstance(ctx)
-        if(!m.isRequestPinAppWidgetSupported||!m.requestPinAppWidget(ComponentName(ctx,NextClassReceiver::class.java),null,null))
-            Toast.makeText(ctx,"长按桌面，选择有课咩小组件",Toast.LENGTH_LONG).show()
-    }
+    Choice(Icons.Outlined.Widgets,"添加桌面小组件","课表日程与宿舍水电 · 三种尺寸",Sky){open("widgets")}
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
         Text("桌面隐藏地点",Modifier.weight(1f));Switch(hide,vm::privacy)
     }
     Label("应用设置")
+    VoiceSetting(voice)
     Choice(Icons.Outlined.MarkEmailUnread,"意见反馈","遇到问题，或有新功能想法",Blush){open("feedback")}
     Choice(Icons.Outlined.CloudQueue,"服务连接",feed.status,Sky){open("network")}
     Choice(Icons.Outlined.SystemUpdate,"检查更新","当前版本 "+BuildConfig.VERSION_NAME,Lilac){open("update")}
     Choice(Icons.Outlined.Shield,"数据与隐私","手动日程 "+manual.size+" 条",Mint){dialog="privacy"}
     if(active)Choice(Icons.Outlined.Logout,"退出学校账号 / 换号","清除会话、校方课程和考试",Lemon){dialog="logout"}
-    Hint("非校方官方应用  ·  仅供内部测试",Modifier.padding(vertical=16.dp))
+    Hint(if(BuildConfig.DEBUG)"非校方官方应用  ·  仅供内部测试" else "学生独立开发  ·  非校方官方应用",Modifier.padding(vertical=16.dp))
     if(dialog.isNotEmpty()){
         val privacy=dialog=="privacy";val logout=dialog=="logout"
         AlertDialog(onDismissRequest={dialog=""},title={Text(when{privacy->"数据与隐私";logout->"退出学校账号？";else->"清除手动日程和作息？"},fontFamily=Hand)},
-            text={Text(when{privacy->"学校账号只在校方页面登录。会话、课程和考试保留在设备中，分数只在查询时显示。发送反馈时，开发团队会收到你填写的内容、所选附件和应用版本。手动日程和作息可单独清除。";logout->"清除本机学校会话、学校课表和已导入的考试。手动日程与校区设置会保留。";else->"将删除所有手动日程和本机校区时间设置，不能恢复。不会修改学校数据。"})},
+            text={Text(when{privacy->"学校账号只在校方页面登录。会话、课程和考试保留在设备中，分数只在查询时显示。发送反馈时，开发团队会收到你填写的内容、所选附件和应用版本。宿舍水电首次绑定后由云端定期查询并保存读数，知道房号的人也能查看余量。解除本机绑定将关闭本机提醒，云端仍会继续查询和记录。手动日程和作息可单独清除。";logout->"清除本机学校会话、学校课表和已导入的考试。手动日程、校区设置与宿舍水电绑定会保留。";else->"将删除所有手动日程和本机校区时间设置，不能恢复。不会修改学校数据。"})},
             confirmButton={TextButton(onClick={if(privacy)dialog="clear" else {if(logout)vm.signOut() else vm.change(null);dialog=""}}){Text(if(privacy)"清除本机日程与作息" else if(logout)"退出登录" else "确认清除")}},
             dismissButton={TextButton(onClick={dialog=""}){Text(if(privacy)"关闭" else "取消")}})
     }

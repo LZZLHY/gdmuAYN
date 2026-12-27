@@ -1,0 +1,4 @@
+<resources>
+    <string name="wc_meter_loading">宿舍水电</string>
+    <string name="wc_agenda_loading">课表日程</string>
+</resources>

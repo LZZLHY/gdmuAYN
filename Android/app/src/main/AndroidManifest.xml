@@ -30,11 +30,41 @@
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths"/>
         </provider>
-        <receiver android:name=".NextClassReceiver" android:exported="true" android:label="@string/widget_name">
+        <receiver android:name=".NextClassReceiver" android:exported="false" android:label="@string/widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_class" />
+        </receiver>
+        <receiver android:name=".SmallNextClassReceiver" android:exported="false" android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_class_small" />
+        </receiver>
+        <receiver android:name=".LargeNextClassReceiver" android:exported="false" android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_class_large" />
+        </receiver>
+        <receiver android:name=".UtilityReceiver" android:exported="false" android:label="@string/widget_meter_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/utility_widget" />
+        </receiver>
+        <receiver android:name=".SmallUtilityReceiver" android:exported="false" android:label="@string/widget_meter_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/utility_widget_small" />
+        </receiver>
+        <receiver android:name=".LargeUtilityReceiver" android:exported="false" android:label="@string/widget_meter_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/utility_widget_large" />
         </receiver>
     </application>
 </manifest>

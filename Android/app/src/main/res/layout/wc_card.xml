@@ -1,0 +1,18 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wc_card" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/wc_back" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:importantForAccessibility="no" android:contentDescription="@null" />
+    <FrameLayout android:id="@+id/wc_motion" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:clipChildren="false" android:clipToPadding="false">
+        <ViewFlipper android:id="@+id/wc_bird" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:animateFirstView="false" android:clipChildren="false" android:autoStart="true"
+            android:inAnimation="@anim/wc_hop" android:outAnimation="@anim/wc_leave" android:flipInterval="4300">
+            <ImageView android:id="@+id/wc_bird_a" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:scaleType="fitCenter" android:contentDescription="@null" />
+            <ImageView android:id="@+id/wc_bird_b" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:scaleType="fitCenter" android:contentDescription="@null" />
+        </ViewFlipper>
+        <ImageView android:id="@+id/wc_front" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="fitXY" android:importantForAccessibility="no" android:contentDescription="@null" />
+    </FrameLayout>
+</FrameLayout>

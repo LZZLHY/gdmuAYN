@@ -226,6 +226,10 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		send(w, 200, a.sessionInfo(s))
 	case "GET /api/overview":
 		a.overview(w, r)
+	case "POST /api/utilities/chart":
+		a.utilityChart(w, r)
+	case "POST /api/utilities/list":
+		a.utilityList(w, r)
 	case "POST /api/feedback/list":
 		a.listFeedback(w, r)
 	case "POST /api/feedback/update", "POST /api/feedback/delete":

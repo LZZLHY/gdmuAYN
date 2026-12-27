@@ -3,7 +3,6 @@ package cn.gdmuayn.campus
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
-import android.webkit.WebView
 import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
@@ -15,6 +14,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -45,7 +46,7 @@ class SchoolActivity:ComponentActivity() {
         val timetable=intent.getBooleanExtra("timetable",false)
         val exams=intent.getBooleanExtra("exams",false)
         val syncExams=exams&&!portal
-        val web=WebView(this)
+        val web=schoolWebView(this)
         session=SchoolSession(web,portal,lifecycleScope,evaluation){page=it}
         setContent { CampusTheme {
             val review=remember{EvaluationController()}
@@ -58,10 +59,16 @@ class SchoolActivity:ComponentActivity() {
             var stalled by remember {mutableStateOf(false)}
             LaunchedEffect(page,desktop){
                 stalled=false
-                while(!desktop&&page==SchoolPage.FORM) {
-                    delay(3200)
-                    if(!desktop&&page==SchoolPage.FORM)web.evaluateJavascript(MFA_EMPTY) { value->
-                        if(!isFinishing&&!isDestroyed&&!desktop&&page==SchoolPage.FORM)stalled=value=="true"
+                if(!desktop&&page==SchoolPage.FORM)repeatOnLifecycle(Lifecycle.State.RESUMED){
+                    var misses=0
+                    while(!desktop&&page==SchoolPage.FORM){
+                        session.checkMobileLayout{empty->
+                            if(!isFinishing&&!isDestroyed&&!desktop&&page==SchoolPage.FORM){
+                                misses=if(empty)misses+1 else 0
+                                stalled=misses>=3
+                            }
+                        }
+                        delay(1600)
                     }
                 }
             }
@@ -93,14 +100,14 @@ class SchoolActivity:ComponentActivity() {
                     }
                     if(page==SchoolPage.FORM) Row(Modifier.fillMaxWidth().padding(start=16.dp,end=8.dp),verticalAlignment=Alignment.CenterVertically) {
                         Text("校方原页",Modifier.weight(1f),fontSize=12.sp,color=MaterialTheme.colorScheme.primary)
-                        FilterChip(desktop,{desktop=true;session.changeMode(true)},{Text("微信扫码 / 电脑版")})
+                        FilterChip(desktop,{if(!desktop){desktop=true;session.changeMode(true)}},{Text("微信扫码 / 电脑版")})
                         Spacer(Modifier.width(8.dp))
-                        FilterChip(!desktop,{desktop=false;session.changeMode(false)},{Text("手机版")})
+                        FilterChip(!desktop,{if(desktop){desktop=false;session.changeMode(false)}},{Text("手机版")})
                     }
                     AnimatedVisibility(!desktop&&page==SchoolPage.FORM&&stalled) {
                         Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Hint("验证选项尚未加载。可在校方电脑版使用账号或动态码，仍需完成学校验证。",Modifier.weight(1f))
-                            TextButton(onClick={desktop=true;session.changeMode(true)}){Text("兼容登录")}
+                            Hint("学校验证页面尚未显示完整。可以稍候，或用电脑版重新登录。",Modifier.weight(1f))
+                            TextButton(onClick={desktop=true;session.changeMode(true)}){Text("切到电脑版")}
                         }
                     }
                     Box(Modifier.fillMaxWidth().weight(1f)){
@@ -148,19 +155,6 @@ class SchoolActivity:ComponentActivity() {
     }
     override fun onDestroy(){super.onDestroy();if(::session.isInitialized)session.close()}
 }
-
-// Returns a boolean only. No field values, DOM content or verification tokens cross the boundary.
-internal const val MFA_EMPTY = """
-(() => {
- if(location.origin!=='https://authserver.gdmu.edu.cn'||document.readyState!=='complete')return false;
- const visible=e=>e.getClientRects().length>0 && getComputedStyle(e).visibility!=='hidden';
- const title=Array.from(document.querySelectorAll('h1,h2,h3,header,div,span,p')).some(e=>
-    e.childElementCount===0 && visible(e) && /^(多因子验证|多因素认证|二次认证)$/.test(e.textContent.trim()));
- if(!title)return false;
- return !Array.from(document.querySelectorAll('input:not([type=hidden]),button,iframe,select,[role=button],input[type=radio]'))
-    .some(e=>visible(e)&&e.getBoundingClientRect().top>48);
-})()
-"""
 
 @Composable internal fun GradeView(post: SchoolPost, login:()->Unit,connected:()->Unit={},expired:()->Unit={},networkIssue:()->AccessIssue?={null}){
     val today=remember { now().toLocalDate() }

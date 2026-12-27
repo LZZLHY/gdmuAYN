@@ -262,6 +262,16 @@ class SchoolSession(private val view:WebView,private val portal:Boolean,private 
             if(triedExisting)view.loadUrl("$JW_ORIGIN/xtgl/index_initMenu.html") else login()
         }
     }
+    /** Drop stale callbacks after a mode switch, redirect, teardown or navigation failure. */
+    internal fun checkMobileLayout(result:(Boolean)->Unit){
+        if(!alive||!atAuth||failedNavigation==navigation||!view.isShown||view.height==0)return
+        val current=view.url?:return
+        if(current.toUri().trustedHost()!=AUTH)return
+        val nav=navigation
+        view.evaluateJavascript(MFA_LAYOUT){value->
+            if(alive&&atAuth&&nav==navigation&&view.url==current)result(value=="true")
+        }
+    }
     fun changeMode(desktop:Boolean) {
         if(!alive)return
         view.stopLoading()
